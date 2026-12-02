@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Transdefinord</title>
+<style>
+  body { margin: 0; font-family: -apple-system, sans-serif; background: #f3f5f9; color: #1e293b; padding-bottom: 80px; }
+  header { background: #0f3460; color: #fff; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; }
+  .box { max-width: 500px; margin: 14px auto; padding: 0 12px; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; box-sizing: border-box; }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .btn { width: 100%; padding: 12px; background: #1a73e8; color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; margin-top: 14px; cursor: pointer; }
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-around; padding: 12px 0; }
+  .nav button { background: none; border: none; font-size: 14px; font-weight: 700; color: #64748b; cursor: pointer; }
+  .nav button.act { color: #1a73e8; }
+  .bdg { padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+  .ok { background: #dcfce7; color: #166534; } .warn { background: #ffedd5; color: #9a3412; } .ko { background: #fee2e2; color: #991b1b; } .gr { background: #f1f5f9; color: #475569; }
+  .row { border-bottom: 1px solid #f1f5f9; padding: 10px 0; }
+  .mbtn { padding: 5px 8px; font-size: 12px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; margin: 6px 6px 0 0; cursor: pointer; }
+  .hid { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>TRANSDEFINORD</strong><br><small id="uHdr">Non connecté</small></div>
+  <button id="bOut" class="hid" onclick="logout()" style="background:rgba(255,255,255,.2);border:none;color:#fff;padding:6px 10px;border-radius:6px;">Changer</button>
+</header>
+<div class="box">
+  <div id="vLog" class="card">
+    <h3 style="margin-top:0">Connexion</h3>
+    <label>E-mail</label><input type="email" id="inMail">
+    <label>Code PIN (6 chiffres)</label><input type="password" id="inPin" maxlength="6" inputmode="numeric">
+    <button class="btn" id="bLog" onclick="login()">Accéder</button>
+    <p id="err" style="color:#dc2626;font-size:13px"></p>
+  </div>
+  <div id="tSaisie" class="card hid">
+    <h3 id="fTit" style="margin-top:0">Nouvelle saisie</h3>
+    <input type="hidden" id="eRow">
+    <div id="admSel" class="hid"><label>Conducteur</label><select id="fNom" onchange="setImmat()"></select></div>
+    <div class="g2"><div><label>Date</label><input type="date" id="fDate"></div><div><label>Immat.</label><input type="text" id="fImmat"></div></div>
+    <div class="g2"><div><label>Départ</label><input type="time" id="fDep"></div><div><label>Fin</label><input type="time" id="fFin"></div></div>
+    <div class="g3">
+      <div><label>Découché</label><select id="fDec"><option>0</option><option>1</option></select></div>
+      <div><label>Repos comp.</label><select id="fRc"><option>0</option><option>1</option><option>0.5</option></select></div>
+      <div><label>Congé</label><select id="fCng"><option>0</option><option>1</option><option>0.5</option></select></div>
+    </div>
+    <label>Commentaire</label><textarea id="fCom" rows="2"></textarea>
+    <button class="btn" id="bSave" onclick="save()">Enregistrer</button>
+    <button class="btn hid" id="bCan" onclick="resetForm()" style="background:#64748b;margin-top:8px">Annuler</button>
+  </div>
+  <div id="tHist" class="card hid">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 style="margin:0">Historique</h3>
+      <select id="filtre" class="hid" onchange="renderHist()" style="width:auto;padding:5px"></select>
+    </div>
+    <div id="lHist"></div>
+  </div>
+  <div id="tInfo" class="hid"></div>
+</div>
+<div id="nav" class="nav hid">
+  <button id="nSaisie" class="act" onclick="tab('Saisie')">+ Saisie</button>
+  <button id="nHist" onclick="tab('Hist')">Historique</button>
+  <button id="nInfo" onclick="tab('Info')">Mes infos</button>
+</div>
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbw0unA9AzhiyKNhkiaZ_GRDMOsVjKsA7ruVz3RbHN2k87601s4-bzV4aev3xIfKM43f/exec";
+let D = null;
+const $ = id => document.getElementById(id);
+const mk = (t, c, txt) => { const e = document.createElement(t); if(c) e.className = c; if(txt!=null) e.textContent = txt; return e; };
+
+async function callApi(body) {
+  const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(body) });
+  return await r.json();
+}
+
+window.onload = () => {
+  $('fDate').value = new Date().toISOString().split('T')[0];
+  const m = localStorage.getItem('tf_m'), p = localStorage.getItem('tf_p');
+  if (m && p) { $('inMail').value = m; $('inPin').value = p; login(); }
+};
+
+async function login() {
+  const m = $('inMail').value.trim(), p = $('inPin').value.trim();
+  if (!m || p.length !== 6) { $('err').textContent = 'E-mail et PIN 6 chiffres requis.'; return; }
+  $('bLog').disabled = true; $('err').textContent = 'Connexion...';
+  try {
+    const res = await callApi({ action: 'login', email: m, pin: p });
+    $('bLog').disabled = false;
+    if (!res || !res.ok) { $('err').textContent = (res && res.message) || 'Erreur'; return; }
+    localStorage.setItem('tf_m', m); localStorage.setItem('tf_p', p);
+    D = res; init();
+  } catch (e) { $('bLog').disabled = false; $('err').textContent = 'Erreur réseau : ' + e.message; }
+}
+
+function logout() {
+  localStorage.removeItem('tf_m'); localStorage.removeItem('tf_p'); D = null;
+  ['tSaisie','tHist','tInfo','nav','bOut'].forEach(i => $(i).classList.add('hid'));
+  $('vLog').classList.remove('hid'); $('err').textContent = ''; $('uHdr').textContent = 'Non connecté';
+}
+
+function init() {
+  $('vLog').classList.add('hid'); $('nav').classList.remove('hid'); $('bOut').classList.remove('hid');
+  $('uHdr').textContent = D.utilisateur.nom + (D.isAdmin ? ' (Admin)' : '');
+  if (D.isAdmin) {
+    $('admSel').classList.remove('hid'); $('filtre').classList.remove('hid');
+    $('fNom').innerHTML = ''; $('filtre').innerHTML = '';
+    const oAll = mk('option','','Tous'); oAll.value = 'TOUS'; $('filtre').appendChild(oAll);
+    D.conducteurs.forEach(c => {
+      const o1 = mk('option','',c.nom); o1.value = c.nom; $('fNom').appendChild(o1);
+      const o2 = mk('option','',c.nom); o2.value = c.nom; $('filtre').appendChild(o2);
+    });
+    setImmat();
+  } else { $('fImmat').value = D.utilisateur.immat || ''; }
+  renderHist(); renderInfo(); tab('Saisie');
+}
+
+function setImmat() { const c = D.conducteurs.find(x => x.nom === $('fNom').value); if (c) $('fImmat').value = c.immat || ''; }
+
+function tab(t) {
+  ['Saisie','Hist','Info'].forEach(x => { $('t'+x).classList.add('hid'); $('n'+x).classList.remove('act'); });
+  $('t'+t).classList.remove('hid'); $('n'+t).classList.add('act');
+}
+async function save() {
+  const pay = {
+    rowIndex: $('eRow').value, isAdmin: D.isAdmin,
+    nom: D.isAdmin ? $('fNom').value : D.utilisateur.nom,
+    immat: $('fImmat').value, date: $('fDate').value,
+    heureDepart: $('fDep').value, heureFin: $('fFin').value,
+    decouche: $('fDec').value, reposComp: $('fRc').value, conge: $('fCng').value, commentaire: $('fCom').value
+  };
+  if (!pay.date) return alert('Date requise');
+  $('bSave').disabled = true; $('bSave').textContent = 'Enregistrement...';
+  const r = await callApi({ action: 'save', payload: pay });
+  $('bSave').disabled = false; $('bSave').textContent = 'Enregistrer';
+  if (!r.ok) return alert(r.message);
+  resetForm(); login(); alert('Enregistré !');
+}
+
+function edit(s) {
+  $('eRow').value = s.rowIndex; $('fTit').textContent = 'Modifier ' + s.date;
+  if (D.isAdmin) $('fNom').value = s.nom;
+  $('fDate').value = s.date; $('fImmat').value = s.immat; $('fDep').value = s.heureDepart; $('fFin').value = s.heureFin;
+  $('fDec').value = s.decouche; $('fRc').value = s.reposComp; $('fCng').value = s.conge; $('fCom').value = s.commentaire;
+  $('bCan').classList.remove('hid'); tab('Saisie');
+}
+
+function resetForm() {
+  $('eRow').value = ''; $('fTit').textContent = 'Nouvelle saisie'; $('fDep').value = ''; $('fFin').value = '';
+  $('fDec').value = '0'; $('fRc').value = '0'; $('fCng').value = '0'; $('fCom').value = ''; $('bCan').classList.add('hid');
+}
+
+async function adm(row, ch, val) { await callApi({ action: 'admin', rowIndex: row, champ: ch, valeur: val }); login(); }
+
+function renderHist() {
+  const box = $('lHist'); box.innerHTML = '';
+  const f = D.isAdmin ? $('filtre').value : 'TOUS';
+  D.saisies.forEach(s => {
+    if (f !== 'TOUS' && s.nom !== f) return;
+    const v = s.verrouille === 'OUI', div = mk('div','row');
+    const top = mk('div'); top.style.cssText = 'display:flex;justify-content:space-between';
+    top.appendChild(mk('strong','', s.date + ' (S' + s.semaine + ') - ' + s.nom));
+    top.appendChild(mk('span','bdg ' + (v?'gr':'ok'), v?'Verrouillé':'Modifiable'));
+    div.appendChild(top);
+    div.appendChild(mk('div','', s.immat + ' | ' + (s.heureDepart||'--:--') + ' -> ' + (s.heureFin||'--:--')));
+    if (s.decouche>0) div.appendChild(mk('span','bdg ok','Déc: '+s.decouche+' '));
+    if (s.reposComp>0) div.appendChild(mk('span','bdg warn','RC: '+s.reposComp+' '));
+    if (s.conge>0) div.appendChild(mk('span','bdg ko','Congé: '+s.conge+' ('+(s.accordConge||'Attente')+')'));
+    if (s.commentaire) div.appendChild(mk('div','', '"' + s.commentaire + '"'));
+    const act = mk('div');
+    if (D.isAdmin) {
+      const b1 = mk('button','mbtn', v?'Déverrouiller':'Verrouiller'); b1.onclick = () => adm(s.rowIndex,'verrouille',v?'NON':'OUI'); act.appendChild(b1);
+      if (s.conge>0) { const b2 = mk('button','mbtn','Accorder congé'); b2.onclick = () => adm(s.rowIndex,'accordConge','OUI'); act.appendChild(b2); }
+    }
+    if (!v || D.isAdmin) { const b3 = mk('button','mbtn','Modifier'); b3.onclick = () => edit(s); act.appendChild(b3); }
+    div.appendChild(act); box.appendChild(div);
+  });
+}
+
+function bdgD(d) {
+  if (!d) return mk('span','bdg gr','Non renseignée');
+  const j = (new Date(d) - new Date()) / 86400000;
+  return mk('span','bdg ' + (j<30?'ko':(j<180?'warn':'ok')), d);
+}
+
+function renderInfo() {
+  const box = $('tInfo'); box.innerHTML = '';
+  D.conducteurs.forEach(c => {
+    const card = mk('div','card');
+    card.appendChild(mk('h3','', c.nom + ' (' + (c.immat||'Sans véhicule') + ')'));
+    const g = mk('div','g2');
+    g.appendChild(mk('div','', 'Congés N-1 : ' + (Number(c.congesN1)||0).toFixed(2) + ' j'));
+    g.appendChild(mk('div','', 'Congés N : ' + (Number(c.congesN)||0).toFixed(2) + ' j'));
+    card.appendChild(g);
+    [['Permis',c.validitePermis],['ADR',c.validiteADR],['Carte Cond.',c.validiteCarteCond],['FIMO',c.validiteFIMO]].forEach(r => {
+      const l = mk('div'); l.style.cssText = 'display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f1f5f9';
+      l.appendChild(mk('span','',r[0])); l.appendChild(bdgD(r[1])); card.appendChild(l);
+    });
+    box.appendChild(card);
+  });
+}
+</script>
+</body>
+</html>
