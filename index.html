@@ -73,9 +73,10 @@ const $ = id => document.getElementById(id);
 const mk = (t, c, txt) => { const e = document.createElement(t); if(c) e.className = c; if(txt!=null) e.textContent = txt; return e; };
 
 async function callApi(body) {
-  const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(body) });
+  const r = await fetch(API_URL + '?data=' + encodeURIComponent(JSON.stringify(body)));
   return await r.json();
 }
+
 
 window.onload = () => {
   $('fDate').value = new Date().toISOString().split('T')[0];
