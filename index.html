@@ -73,7 +73,11 @@ const $ = id => document.getElementById(id);
 const mk = (t, c, txt) => { const e = document.createElement(t); if(c) e.className = c; if(txt!=null) e.textContent = txt; return e; };
 
 async function callApi(body) {
-  const r = await fetch(API_URL + '?data=' + encodeURIComponent(JSON.stringify(body)));
+  const r = await fetch(API_URL + '?data=' + encodeURIComponent(JSON.stringify(body)), {
+    method: 'GET',
+    redirect: 'follow',
+    credentials: 'omit'
+  });
   return await r.json();
 }
 
