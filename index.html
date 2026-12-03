@@ -72,14 +72,25 @@ let D = null;
 const $ = id => document.getElementById(id);
 const mk = (t, c, txt) => { const e = document.createElement(t); if(c) e.className = c; if(txt!=null) e.textContent = txt; return e; };
 
-async function callApi(body) {
-  const r = await fetch(API_URL + '?data=' + encodeURIComponent(JSON.stringify(body)), {
-    method: 'GET',
-    redirect: 'follow',
-    credentials: 'omit'
+function callApi(body) {
+  return new Promise((resolve, reject) => {
+    const cb = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    const s = document.createElement('script');
+    window[cb] = (data) => {
+      delete window[cb];
+      s.remove();
+      resolve(data);
+    };
+    s.onerror = () => {
+      delete window[cb];
+      s.remove();
+      reject(new Error('Erreur de connexion au serveur'));
+    };
+    s.src = API_URL + '?callback=' + cb + '&data=' + encodeURIComponent(JSON.stringify(body));
+    document.body.appendChild(s);
   });
-  return await r.json();
 }
+
 
 window.onload = () => {
   $('fDate').value = new Date().toISOString().split('T')[0];
