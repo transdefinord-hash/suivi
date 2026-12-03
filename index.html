@@ -189,17 +189,17 @@ function renderInfo() {
   D.conducteurs.forEach(c => {
     const card = mk('div','card');
     card.appendChild(mk('h3','', c.nom));
-    const g = mk('div','g2');
-    g.appendChild(mk('div','', 'Congés N-1 : ' + (Number(c.congesN1)||0).toFixed(2) + ' j'));
-    g.appendChild(mk('div','', 'Congés N : ' + (Number(c.congesN)||0).toFixed(2) + ' j'));
-    card.appendChild(g);
-    [['Permis',c.validitePermis],['ADR',c.validiteADR],['Carte Cond.',c.validiteCarteCond],['FIMO',c.validiteFIMO]].forEach(r => {
-      const l = mk('div'); l.style.cssText = 'display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f1f5f9';
-      l.appendChild(mk('span','',r[0])); l.appendChild(bdgD(r[1])); card.appendChild(l);
+    (c.cartes || []).forEach((r, idx) => {
+      const l = mk('div');
+      l.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:9px 0;' + (idx === c.cartes.length - 1 ? '' : 'border-bottom:1px solid #f1f5f9');
+      l.appendChild(mk('span','', r.label));
+      l.appendChild(bdgD(r.date));
+      card.appendChild(l);
     });
     box.appendChild(card);
   });
 }
+
 </script>
 </body>
 </html>
