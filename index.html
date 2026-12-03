@@ -40,8 +40,8 @@
   <div id="tSaisie" class="card hid">
     <h3 id="fTit" style="margin-top:0">Nouvelle saisie</h3>
     <input type="hidden" id="eRow">
-    <div id="admSel" class="hid"><label>Conducteur</label><select id="fNom" onchange="setImmat()"></select></div>
-    <div class="g2"><div><label>Date</label><input type="date" id="fDate"></div><div><label>Immat.</label><input type="text" id="fImmat"></div></div>
+    <div id="admSel" class="hid"><label>Conducteur</label><select id="fNom"></select></div>
+    <div><label>Date</label><input type="date" id="fDate"></div>
     <div class="g2"><div><label>Départ</label><input type="time" id="fDep"></div><div><label>Fin</label><input type="time" id="fFin"></div></div>
     <div class="g3">
       <div><label>Découché</label><select id="fDec"><option>0</option><option>1</option></select></div>
@@ -76,7 +76,6 @@ async function callApi(body) {
   const r = await fetch(API_URL + '?data=' + encodeURIComponent(JSON.stringify(body)));
   return await r.json();
 }
-
 
 window.onload = () => {
   $('fDate').value = new Date().toISOString().split('T')[0];
@@ -114,22 +113,20 @@ function init() {
       const o1 = mk('option','',c.nom); o1.value = c.nom; $('fNom').appendChild(o1);
       const o2 = mk('option','',c.nom); o2.value = c.nom; $('filtre').appendChild(o2);
     });
-    setImmat();
-  } else { $('fImmat').value = D.utilisateur.immat || ''; }
+  }
   renderHist(); renderInfo(); tab('Saisie');
 }
-
-function setImmat() { const c = D.conducteurs.find(x => x.nom === $('fNom').value); if (c) $('fImmat').value = c.immat || ''; }
 
 function tab(t) {
   ['Saisie','Hist','Info'].forEach(x => { $('t'+x).classList.add('hid'); $('n'+x).classList.remove('act'); });
   $('t'+t).classList.remove('hid'); $('n'+t).classList.add('act');
 }
+
 async function save() {
   const pay = {
     rowIndex: $('eRow').value, isAdmin: D.isAdmin,
     nom: D.isAdmin ? $('fNom').value : D.utilisateur.nom,
-    immat: $('fImmat').value, date: $('fDate').value,
+    immat: '', date: $('fDate').value,
     heureDepart: $('fDep').value, heureFin: $('fFin').value,
     decouche: $('fDec').value, reposComp: $('fRc').value, conge: $('fCng').value, commentaire: $('fCom').value
   };
@@ -144,7 +141,7 @@ async function save() {
 function edit(s) {
   $('eRow').value = s.rowIndex; $('fTit').textContent = 'Modifier ' + s.date;
   if (D.isAdmin) $('fNom').value = s.nom;
-  $('fDate').value = s.date; $('fImmat').value = s.immat; $('fDep').value = s.heureDepart; $('fFin').value = s.heureFin;
+  $('fDate').value = s.date; $('fDep').value = s.heureDepart; $('fFin').value = s.heureFin;
   $('fDec').value = s.decouche; $('fRc').value = s.reposComp; $('fCng').value = s.conge; $('fCom').value = s.commentaire;
   $('bCan').classList.remove('hid'); tab('Saisie');
 }
@@ -166,7 +163,7 @@ function renderHist() {
     top.appendChild(mk('strong','', s.date + ' (S' + s.semaine + ') - ' + s.nom));
     top.appendChild(mk('span','bdg ' + (v?'gr':'ok'), v?'Verrouillé':'Modifiable'));
     div.appendChild(top);
-    div.appendChild(mk('div','', s.immat + ' | ' + (s.heureDepart||'--:--') + ' -> ' + (s.heureFin||'--:--')));
+    div.appendChild(mk('div','', (s.heureDepart||'--:--') + ' -> ' + (s.heureFin||'--:--')));
     if (s.decouche>0) div.appendChild(mk('span','bdg ok','Déc: '+s.decouche+' '));
     if (s.reposComp>0) div.appendChild(mk('span','bdg warn','RC: '+s.reposComp+' '));
     if (s.conge>0) div.appendChild(mk('span','bdg ko','Congé: '+s.conge+' ('+(s.accordConge||'Attente')+')'));
@@ -191,7 +188,7 @@ function renderInfo() {
   const box = $('tInfo'); box.innerHTML = '';
   D.conducteurs.forEach(c => {
     const card = mk('div','card');
-    card.appendChild(mk('h3','', c.nom + ' (' + (c.immat||'Sans véhicule') + ')'));
+    card.appendChild(mk('h3','', c.nom));
     const g = mk('div','g2');
     g.appendChild(mk('div','', 'Congés N-1 : ' + (Number(c.congesN1)||0).toFixed(2) + ' j'));
     g.appendChild(mk('div','', 'Congés N : ' + (Number(c.congesN)||0).toFixed(2) + ' j'));
