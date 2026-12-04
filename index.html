@@ -27,8 +27,10 @@
 <body>
 <header>
   <div><strong>TRANSDEFINORD</strong><br><small id="uHdr">Non connecté</small></div>
+  <div id="semHdr" style="background:rgba(255,255,255,.15);padding:5px 10px;border-radius:8px;font-size:12px;font-weight:700;"></div>
   <button id="bOut" class="hid" onclick="logout()" style="background:rgba(255,255,255,.2);border:none;color:#fff;padding:6px 10px;border-radius:6px;">Changer</button>
 </header>
+
 <div class="box">
   <div id="vLog" class="card">
     <h3 style="margin-top:0">Connexion</h3>
@@ -100,12 +102,23 @@ function remplirSemaineCourante() {
     sel.appendChild(opt);
   }
 }
+function getSemaineISO() {
+  const d = new Date();
+  const dateUtc = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = dateUtc.getUTCDay() || 7;
+  dateUtc.setUTCDate(dateUtc.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(dateUtc.getUTCFullYear(), 0, 1));
+  return Math.ceil((((dateUtc - yearStart) / 86400000) + 1) / 7);
+}
+
 window.onload = () => {
+  $('semHdr').textContent = 'Semaine en cours : ' + getSemaineISO();
   $('fDate').value = new Date().toISOString().split('T')[0];
   remplirSemaineCourante();
   const m = localStorage.getItem('tf_m'), p = localStorage.getItem('tf_p');
   if (m && p) { $('inMail').value = m; $('inPin').value = p; login(); }
 };
+
 
 async function login() {
   const m = $('inMail').value.trim(), p = $('inPin').value.trim();
