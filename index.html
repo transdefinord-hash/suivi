@@ -195,15 +195,21 @@ async function adm(row, ch, val) { await callApi({ action: 'admin', rowIndex: ro
 
 function renderHist() {
   const box = $('lHist'); box.innerHTML = '';
-    const semAct = getSemaineISO();
+     const semAct = getSemaineISO();
   if (!D.isAdmin) {
     const saisiesSem = D.saisies.filter(s => Number(s.semaine) === semAct);
     const estVerrouillee = saisiesSem.length > 0 && saisiesSem.every(s => s.verrouille === 'OUI');
+    const congeEnAttente = saisiesSem.some(s => Number(s.conge) > 0 && !s.accordConge);
+
     if (estVerrouillee) {
       box.appendChild(mk('div', 'bdg ok', '✅ Semaine ' + semAct + ' validée et verrouillée'));
       $('bSave').disabled = true;
       $('bSave').textContent = 'Semaine ' + semAct + ' validée (accès verrouillé)';
       $('bSave').style.background = '#94a3b8';
+    } else if (congeEnAttente) {
+      const msgAtt = mk('div', 'bdg warn', '⏳ Validation impossible : congé(s) en attente d\'accord');
+      msgAtt.style.marginBottom = '12px'; msgAtt.style.display = 'inline-block';
+      box.appendChild(msgAtt);
     } else if (saisiesSem.length > 0) {
       const bVal = mk('button', 'btn', '✍️ Valider et signer ma semaine ' + semAct);
       bVal.style.background = '#16a34a'; bVal.style.marginBottom = '12px';
@@ -216,6 +222,7 @@ function renderHist() {
       box.appendChild(bVal);
     }
   }
+
   const f = D.isAdmin ? $('filtre').value : 'TOUS';
   D.saisies.forEach(s => {
     if (f !== 'TOUS' && s.nom !== f) return;
