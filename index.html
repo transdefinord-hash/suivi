@@ -195,6 +195,27 @@ async function adm(row, ch, val) { await callApi({ action: 'admin', rowIndex: ro
 
 function renderHist() {
   const box = $('lHist'); box.innerHTML = '';
+    const semAct = getSemaineISO();
+  if (!D.isAdmin) {
+    const saisiesSem = D.saisies.filter(s => Number(s.semaine) === semAct);
+    const estVerrouillee = saisiesSem.length > 0 && saisiesSem.every(s => s.verrouille === 'OUI');
+    if (estVerrouillee) {
+      box.appendChild(mk('div', 'bdg ok', '✅ Semaine ' + semAct + ' validée et verrouillée'));
+      $('bSave').disabled = true;
+      $('bSave').textContent = 'Semaine ' + semAct + ' validée (accès verrouillé)';
+      $('bSave').style.background = '#94a3b8';
+    } else if (saisiesSem.length > 0) {
+      const bVal = mk('button', 'btn', '✍️ Valider et signer ma semaine ' + semAct);
+      bVal.style.background = '#16a34a'; bVal.style.marginBottom = '12px';
+      bVal.onclick = async () => {
+        if (!confirm('Confirmer la validation définitive de la semaine ' + semAct + ' ? Vous ne pourrez plus la modifier.')) return;
+        bVal.disabled = true; bVal.textContent = 'Validation en cours...';
+        await callApi({ action: 'validerSemaine', nom: D.utilisateur.nom, semaine: semAct });
+        login();
+      };
+      box.appendChild(bVal);
+    }
+  }
   const f = D.isAdmin ? $('filtre').value : 'TOUS';
   D.saisies.forEach(s => {
     if (f !== 'TOUS' && s.nom !== f) return;
