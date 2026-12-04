@@ -54,6 +54,18 @@
     <label>Commentaire</label><textarea id="fCom" rows="2"></textarea>
     <button class="btn" id="bSave" onclick="save()">Enregistrer</button>
     <button class="btn hid" id="bCan" onclick="resetForm()" style="background:#64748b;margin-top:8px">Annuler</button>
+        <button type="button" class="btn" id="bOpenNotif" onclick="ouvrirPageNotif()" style="background:#0f3460;margin-top:12px;">📅 NOTIFIER AU PATRON UN RDV OU PRISE DE RC</button>
+  </div>
+    <div id="vNotif" class="card hid">
+    <h3 style="margin-top:0;color:#0f3460;">📅 Notifier au patron (RDV / RC)</h3>
+    <label>Date concernée</label>
+    <input type="date" id="nDate">
+    <label>Heure (facultatif si journée complète)</label>
+    <input type="time" id="nHeure">
+    <label>Commentaire justifiant la raison (obligatoire)</label>
+    <textarea id="nCom" rows="3" placeholder="Ex : RDV médical à 10h, Demande de RC journée complète..."></textarea>
+    <button type="button" class="btn" id="bSendNotif" onclick="envoyerNotifPatron()" style="background:#16a34a;">Envoyer au patron</button>
+    <button type="button" class="btn" onclick="fermerPageNotif()" style="background:#64748b;margin-top:8px;">Retour</button>
   </div>
   <div id="tHist" class="card hid">
     <div style="display:flex;justify-content:space-between;align-items:center">
@@ -219,10 +231,51 @@ function init() {
 }
 
 function tab(t) {
+  $('vNotif').classList.add('hid');
   ['Saisie','Hist','Info'].forEach(x => { $('t'+x).classList.add('hid'); $('n'+x).classList.remove('act'); });
   $('t'+t).classList.remove('hid'); $('n'+t).classList.add('act');
 }
 
+function ouvrirPageNotif() {
+  $('tSaisie').classList.add('hid');
+  $('vNotif').classList.remove('hid');
+  $('nDate').value = '';
+  $('nHeure').value = '';
+  $('nCom').value = '';
+}
+
+function fermerPageNotif() {
+  $('vNotif').classList.add('hid');
+  $('tSaisie').classList.remove('hid');
+}
+
+async function envoyerNotifPatron() {
+  const dt = $('nDate').value;
+  const com = $('nCom').value.trim();
+  if (!dt) { alert('Veuillez sélectionner une date dans le calendrier.'); return; }
+  if (!com) { alert('Veuillez écrire un commentaire justifiant la raison (ex: RDV, demande de RC...).'); return; }
+  const btn = $('bSendNotif');
+  btn.disabled = true; btn.textContent = 'Envoi en cours...';
+  try {
+    const res = await callApi({
+      action: 'notifierPatron',
+      nom: D.utilisateur.nom,
+      dateNotif: dt,
+      heureNotif: $('nHeure').value,
+      commentaireNotif: com
+    });
+    btn.disabled = false; btn.textContent = 'Envoyer au patron';
+    if (res && res.ok) {
+      alert('✅ Votre notification a bien été envoyée au patron !');
+      fermerPageNotif();
+    } else {
+      alert('Erreur lors de l\'envoi.');
+    }
+  } catch (e) {
+    btn.disabled = false; btn.textContent = 'Envoyer au patron';
+    alert('Erreur réseau : ' + e.message);
+  }
+}
 async function save() {
   const pay = {
     rowIndex: $('eRow').value, isAdmin: D.isAdmin,
