@@ -41,7 +41,8 @@
     <h3 id="fTit" style="margin-top:0">Nouvelle saisie</h3>
     <input type="hidden" id="eRow">
     <div id="admSel" class="hid"><label>Conducteur</label><select id="fNom"></select></div>
-    <div><label>Date</label><input type="date" id="fDate"></div>
+        <div id="boxDateCond"><label>Jour (Semaine en cours)</label><select id="fDateSem"></select></div>
+    <div id="boxDateAdm" class="hid"><label>Date</label><input type="date" id="fDate"></div>
     <div class="g2"><div><label>Départ</label><input type="time" id="fDep"></div><div><label>Fin</label><input type="time" id="fFin"></div></div>
     <div class="g3">
       <div><label>Découché</label><select id="fDec"><option>0</option><option>1</option></select></div>
@@ -76,9 +77,32 @@ async function callApi(body) {
   const r = await fetch(API_URL + '?data=' + encodeURIComponent(JSON.stringify(body)));
   return await r.json();
 }
+function remplirSemaineCourante() {
+  const sel = $('fDateSem');
+  if (!sel) return;
+  sel.innerHTML = '';
+  const now = new Date();
+  const jourSem = now.getDay() || 7; // 1 = Lundi ... 7 = Dimanche
+  const lundi = new Date(now);
+  lundi.setDate(now.getDate() - (jourSem - 1));
+  
+  const nomsJours = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+  const aujourdhuiISO = now.toISOString().split('T')[0];
 
+  for (let i = 0; i < 6; i++) {
+    const d = new Date(lundi);
+    d.setDate(lundi.getDate() + i);
+    const iso = d.toISOString().split('T')[0];
+    const dateFr = d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+    const opt = mk('option', '', nomsJours[i] + ' ' + dateFr);
+    opt.value = iso;
+    if (iso === aujourdhuiISO) opt.selected = true;
+    sel.appendChild(opt);
+  }
+}
 window.onload = () => {
   $('fDate').value = new Date().toISOString().split('T')[0];
+  remplirSemaineCourante();
   const m = localStorage.getItem('tf_m'), p = localStorage.getItem('tf_p');
   if (m && p) { $('inMail').value = m; $('inPin').value = p; login(); }
 };
@@ -106,6 +130,7 @@ function init() {
   $('vLog').classList.add('hid'); $('nav').classList.remove('hid'); $('bOut').classList.remove('hid');
   $('uHdr').textContent = D.utilisateur.nom + (D.isAdmin ? ' (Admin)' : '');
   if (D.isAdmin) {
+    $('boxDateCond').classList.add('hid'); $('boxDateAdm').classList.remove('hid');
     $('admSel').classList.remove('hid'); $('filtre').classList.remove('hid');
     $('fNom').innerHTML = ''; $('filtre').innerHTML = '';
     const oAll = mk('option','','Tous'); oAll.value = 'TOUS'; $('filtre').appendChild(oAll);
@@ -126,7 +151,7 @@ async function save() {
   const pay = {
     rowIndex: $('eRow').value, isAdmin: D.isAdmin,
     nom: D.isAdmin ? $('fNom').value : D.utilisateur.nom,
-    immat: '', date: $('fDate').value,
+   immat: '', date: D.isAdmin ? $('fDate').value : $('fDateSem').value,
     heureDepart: $('fDep').value, heureFin: $('fFin').value,
     decouche: $('fDec').value, reposComp: $('fRc').value, conge: $('fCng').value, commentaire: $('fCom').value
   };
@@ -141,7 +166,7 @@ async function save() {
 function edit(s) {
   $('eRow').value = s.rowIndex; $('fTit').textContent = 'Modifier ' + s.date;
   if (D.isAdmin) $('fNom').value = s.nom;
-  $('fDate').value = s.date; $('fDep').value = s.heureDepart; $('fFin').value = s.heureFin;
+  if (D.isAdmin) { $('fDate').value = s.date; } else { $('fDateSem').value = s.date; }
   $('fDec').value = s.decouche; $('fRc').value = s.reposComp; $('fCng').value = s.conge; $('fCom').value = s.commentaire;
   $('bCan').classList.remove('hid'); tab('Saisie');
 }
@@ -149,7 +174,9 @@ function edit(s) {
 function resetForm() {
   $('eRow').value = ''; $('fTit').textContent = 'Nouvelle saisie'; $('fDep').value = ''; $('fFin').value = '';
   $('fDec').value = '0'; $('fRc').value = '0'; $('fCng').value = '0'; $('fCom').value = ''; $('bCan').classList.add('hid');
+  remplirSemaineCourante();
 }
+
 
 async function adm(row, ch, val) { await callApi({ action: 'admin', rowIndex: row, champ: ch, valeur: val }); login(); }
 
