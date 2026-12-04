@@ -43,7 +43,7 @@
     <h3 id="fTit" style="margin-top:0">Nouvelle saisie</h3>
     <input type="hidden" id="eRow">
     <div id="admSel" class="hid"><label>Conducteur</label><select id="fNom"></select></div>
-        <div id="boxDateCond"><label>Jour (Semaine en cours)</label><select id="fDateSem"></select></div>
+       <div id="boxDateCond"><label>Jour (Semaine en cours)</label><select id="fDateSem" onchange="verifierJourFerieSelectionne()"></select></div>
     <div id="boxDateAdm" class="hid"><label>Date</label><input type="date" id="fDate"></div>
     <div class="g2"><div><label>Départ</label><input type="time" id="fDep"></div><div><label>Fin</label><input type="time" id="fFin"></div></div>
     <div class="g3">
@@ -79,12 +79,43 @@ async function callApi(body) {
   const r = await fetch(API_URL + '?data=' + encodeURIComponent(JSON.stringify(body)));
   return await r.json();
 }
+function getNomJourFerieFr(d) {
+  const annee = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mmdd = mm + '-' + dd;
+  const fixes = {
+    '01-01': 'Jour de l\'an', '05-01': 'Fête du Travail', '05-08': 'Victoire 1945',
+    '07-14': 'Fête Nationale', '08-15': 'Assomption', '11-01': 'Toussaint',
+    '11-11': 'Armistice 1918', '12-25': 'Noël'
+  };
+  if (fixes[mmdd]) return fixes[mmdd];
+
+  const a = annee % 19, b = Math.floor(annee / 100), c = annee % 100;
+  const d1 = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d1 - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const moisP = Math.floor((h + l - 7 * m + 114) / 31);
+  const jourP = ((h + l - 7 * m + 114) % 31) + 1;
+  const paques = new Date(annee, moisP - 1, jourP, 12, 0, 0);
+
+  const plusJ = n => {
+    const r = new Date(paques); r.setDate(r.getDate() + n);
+    return String(r.getMonth() + 1).padStart(2, '0') + '-' + String(r.getDate()).padStart(2, '0');
+  };
+  if (mmdd === plusJ(1)) return 'Lundi de Pâques';
+  if (mmdd === plusJ(39)) return 'Ascension';
+  if (mmdd === plusJ(50)) return 'Lundi de Pentecôte';
+  return '';
+}
+
 function remplirSemaineCourante() {
   const sel = $('fDateSem');
   if (!sel) return;
   sel.innerHTML = '';
   const now = new Date();
-  const jourSem = now.getDay() || 7; // 1 = Lundi ... 7 = Dimanche
+  const jourSem = now.getDay() || 7;
   const lundi = new Date(now);
   lundi.setDate(now.getDate() - (jourSem - 1));
   
@@ -95,13 +126,45 @@ function remplirSemaineCourante() {
     const d = new Date(lundi);
     d.setDate(lundi.getDate() + i);
     const iso = d.toISOString().split('T')[0];
-    const dateFr = d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
-    const opt = mk('option', '', nomsJours[i] + ' ' + dateFr);
+    const dateFr = d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long' });
+    const ferie = getNomJourFerieFr(d);
+    const libelle = ferie ? (nomsJours[i] + ' ' + dateFr + ' — FÉRIÉ (' + ferie + ')') : (nomsJours[i] + ' ' + dateFr);
+    const opt = mk('option', '', libelle);
     opt.value = iso;
+    if (ferie) {
+      opt.style.backgroundColor = '#dcfce7';
+      opt.style.color = '#166534';
+      opt.style.fontWeight = 'bold';
+    }
     if (iso === aujourdhuiISO) opt.selected = true;
     sel.appendChild(opt);
   }
+  verifierJourFerieSelectionne();
 }
+
+function verifierJourFerieSelectionne() {
+  if (D && D.isAdmin) return;
+  const sel = $('fDateSem');
+  if (!sel || !sel.value) return;
+  const d = new Date(sel.value + 'T12:00:00');
+  const ferie = getNomJourFerieFr(d);
+  if (ferie) {
+    sel.style.backgroundColor = '#dcfce7';
+    sel.style.color = '#166534';
+    sel.style.fontWeight = 'bold';
+    $('bSave').disabled = true;
+    $('bSave').textContent = '🟢 Jour FÉRIÉ (' + ferie + ') — Saisie bloquée';
+    $('bSave').style.background = '#16a34a';
+  } else {
+    sel.style.backgroundColor = '#fff';
+    sel.style.color = '#1e293b';
+    sel.style.fontWeight = 'normal';
+    $('bSave').disabled = false;
+    $('bSave').textContent = 'Enregistrer';
+    $('bSave').style.background = '#1a73e8';
+  }
+}
+
 function getSemaineISO() {
   const d = new Date();
   const dateUtc = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
@@ -214,7 +277,7 @@ function renderHist() {
       const d = new Date(lundi);
       d.setDate(lundi.getDate() + i);
       const iso = d.toISOString().split('T')[0];
-      if (!datesSaisies.includes(iso)) {
+      if (!datesSaisies.includes(iso) && !getNomJourFerieFr(d)) {
         const dateFr = d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
         joursManquants.push(nomsJours[i] + ' ' + dateFr);
       }
