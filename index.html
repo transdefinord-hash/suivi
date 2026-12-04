@@ -195,33 +195,62 @@ async function adm(row, ch, val) { await callApi({ action: 'admin', rowIndex: ro
 
 function renderHist() {
   const box = $('lHist'); box.innerHTML = '';
-     const semAct = getSemaineISO();
+       const semAct = getSemaineISO();
   if (!D.isAdmin) {
     const saisiesSem = D.saisies.filter(s => Number(s.semaine) === semAct);
     const estVerrouillee = saisiesSem.length > 0 && saisiesSem.every(s => s.verrouille === 'OUI');
     const congeEnAttente = saisiesSem.some(s => Number(s.conge) > 0 && !s.accordConge);
+
+    // Vérification des 5 jours obligatoires (Lundi à Vendredi) de la semaine en cours
+    const now = new Date();
+    const jourSem = now.getDay() || 7;
+    const lundi = new Date(now);
+    lundi.setDate(now.getDate() - (jourSem - 1));
+    const nomsJours = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
+    const datesSaisies = saisiesSem.map(s => s.date);
+    const joursManquants = [];
+
+    for (let i = 0; i < 5; i++) {
+      const d = new Date(lundi);
+      d.setDate(lundi.getDate() + i);
+      const iso = d.toISOString().split('T')[0];
+      if (!datesSaisies.includes(iso)) {
+        const dateFr = d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+        joursManquants.push(nomsJours[i] + ' ' + dateFr);
+      }
+    }
 
     if (estVerrouillee) {
       box.appendChild(mk('div', 'bdg ok', '✅ Semaine ' + semAct + ' validée et verrouillée'));
       $('bSave').disabled = true;
       $('bSave').textContent = 'Semaine ' + semAct + ' validée (accès verrouillé)';
       $('bSave').style.background = '#94a3b8';
+    } else if (joursManquants.length > 0) {
+      const msgManq = mk('div', 'bdg warn', '⚠️ Validation et signature impossible : jour(s) manquant(s) : ' + joursManquants.join(', '));
+      msgManq.style.marginBottom = '12px';
+      msgManq.style.display = 'block';
+      msgManq.style.lineHeight = '1.4';
+      box.appendChild(msgManq);
     } else if (congeEnAttente) {
       const msgAtt = mk('div', 'bdg warn', '⏳ Validation impossible : congé(s) en attente d\'accord');
-      msgAtt.style.marginBottom = '12px'; msgAtt.style.display = 'inline-block';
+      msgAtt.style.marginBottom = '12px';
+      msgAtt.style.display = 'inline-block';
       box.appendChild(msgAtt);
     } else if (saisiesSem.length > 0) {
       const bVal = mk('button', 'btn', '✍️ Valider et signer ma semaine ' + semAct);
-      bVal.style.background = '#16a34a'; bVal.style.marginBottom = '12px';
+      bVal.style.background = '#16a34a';
+      bVal.style.marginBottom = '12px';
       bVal.onclick = async () => {
         if (!confirm('Confirmer la validation définitive de la semaine ' + semAct + ' ? Vous ne pourrez plus la modifier.')) return;
-        bVal.disabled = true; bVal.textContent = 'Validation en cours...';
+        bVal.disabled = true;
+        bVal.textContent = 'Validation en cours...';
         await callApi({ action: 'validerSemaine', nom: D.utilisateur.nom, semaine: semAct });
         login();
       };
       box.appendChild(bVal);
     }
   }
+
 
   const f = D.isAdmin ? $('filtre').value : 'TOUS';
   D.saisies.forEach(s => {
