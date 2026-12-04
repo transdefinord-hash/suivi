@@ -286,6 +286,18 @@ function renderInfo() {
   D.conducteurs.forEach(c => {
     const card = mk('div','card');
     card.appendChild(mk('h3','', c.nom));
+        const boxCng = mk('div', 'g2');
+    boxCng.style.marginBottom = '12px';
+    boxCng.innerHTML =
+      '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;text-align:center;">' +
+        '<div style="font-size:11px;color:#64748b;font-weight:700;">CONGÉS N-1 RESTANTS</div>' +
+        '<div style="font-size:16px;font-weight:800;color:#0f3460;margin-top:4px;">' + (c.congesN1 || '0') + '</div>' +
+      '</div>' +
+      '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;text-align:center;">' +
+        '<div style="font-size:11px;color:#64748b;font-weight:700;">CONGÉS N RESTANTS</div>' +
+        '<div style="font-size:16px;font-weight:800;color:#1a73e8;margin-top:4px;">' + (c.congesN || '0') + '</div>' +
+      '</div>';
+    card.appendChild(boxCng);
     (c.cartes || []).forEach((r, idx) => {
       const l = mk('div');
       l.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:9px 0;' + (idx === c.cartes.length - 1 ? '' : 'border-bottom:1px solid #f1f5f9');
