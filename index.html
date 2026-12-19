@@ -276,21 +276,55 @@ async function envoyerNotifPatron() {
     alert('Erreur réseau : ' + e.message);
   }
 }
+let envoiEnCours = false; // Verrou anti-double clic
+
 async function save() {
+  if (envoiEnCours) return; // Bloque si un envoi est déjà en train de se faire
+
+  const dateChoisie = D.isAdmin ? $('fDate').value : $('fDateSem').value;
+  const nomConducteur = D.isAdmin ? $('fNom').value : D.utilisateur.nom;
+  const rowIndex = $('eRow').value;
+
+  if (!dateChoisie) return alert('Date requise');
+
+  // Vérifie si ce conducteur a déjà une saisie pour cette date (si ce n'est pas une modification)
+  if (!rowIndex && D && D.saisies) {
+    const dejaSaisi = D.saisies.some(s => s.nom === nomConducteur && s.date === dateChoisie);
+    if (dejaSaisi) {
+      return alert('⚠️ Une saisie existe déjà pour le ' + dateChoisie + '. Allez dans l\'onglet Historique pour la modifier.');
+    }
+  }
+
   const pay = {
-    rowIndex: $('eRow').value, isAdmin: D.isAdmin,
-    nom: D.isAdmin ? $('fNom').value : D.utilisateur.nom,
-   immat: '', date: D.isAdmin ? $('fDate').value : $('fDateSem').value,
+    rowIndex: rowIndex, isAdmin: D.isAdmin,
+    nom: nomConducteur,
+    immat: '', date: dateChoisie,
     heureDepart: $('fDep').value, heureFin: $('fFin').value,
     decouche: $('fDec').value, reposComp: $('fRc').value, conge: $('fCng').value, commentaire: $('fCom').value
   };
-  if (!pay.date) return alert('Date requise');
-  $('bSave').disabled = true; $('bSave').textContent = 'Enregistrement...';
-  const r = await callApi({ action: 'save', payload: pay });
-  $('bSave').disabled = false; $('bSave').textContent = 'Enregistrer';
-  if (!r.ok) return alert(r.message);
-  resetForm(); login(); alert('Enregistré !');
+
+  envoiEnCours = true;
+  $('bSave').disabled = true;
+  $('bSave').textContent = 'Enregistrement...';
+
+  try {
+    const r = await callApi({ action: 'save', payload: pay });
+    if (!r.ok) {
+      alert(r.message);
+    } else {
+      resetForm();
+      await login(); // On attend que la liste soit bien rechargée avant de débloquer
+      alert('Enregistré !');
+    }
+  } catch (e) {
+    alert('Erreur réseau, vérifiez votre historique avant de recommencer.');
+  } finally {
+    envoiEnCours = false;
+    $('bSave').disabled = false;
+    $('bSave').textContent = 'Enregistrer';
+  }
 }
+
 
 function edit(s) {
   $('eRow').value = s.rowIndex; $('fTit').textContent = 'Modifier ' + s.date;
