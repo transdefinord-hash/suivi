@@ -54,10 +54,19 @@
       <div><label>Repos comp.</label><select id="fRc"><option>0</option><option>1</option><option>0.5</option></select></div>
       <div><label>Congé</label><select id="fCng"><option>0</option><option>1</option><option>0.5</option></select></div>
     </div>
-        <div class="g2">
-      <div><label>CP Spécial</label><select id="fCpSpec" onchange="majAideAbsences()"><option>0</option><option>1</option></select></div>
-      <div><label>Maladie</label><select id="fMal" onchange="majAideAbsences()"><option>0</option><option>1</option></select></div>
+            <div class="g2">
+      <div>
+        <label style="margin-bottom:2px;">CP Spécial</label>
+        <div style="font-size:11px;color:#64748b;margin-bottom:4px;">(Naissance, Deuil, Mariage)</div>
+        <select id="fCpSpec" onchange="majAideAbsences()"><option>0</option><option>1</option></select>
+      </div>
+      <div>
+        <label style="margin-bottom:2px;">Maladie</label>
+        <div style="font-size:11px;color:#64748b;margin-bottom:4px;">(Maladie, Congé parental)</div>
+        <select id="fMal" onchange="majAideAbsences()"><option>0</option><option>1</option></select>
+      </div>
     </div>
+
 
     <div id="infoCpSpec" class="aide-box hid">
       <strong>ℹ️ Détail — Congé Spécial (Événement familial) :</strong><br>
