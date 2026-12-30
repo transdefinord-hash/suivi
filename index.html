@@ -46,9 +46,11 @@
     <h3 id="fTit" style="margin-top:0">Nouvelle saisie</h3>
     <input type="hidden" id="eRow">
     <div id="admSel" class="hid"><label>Conducteur</label><select id="fNom"></select></div>
-       <div id="boxDateCond"><label>Jour (Semaine en cours)</label><select id="fDateSem" onchange="verifierJourFerieSelectionne()"></select></div>
+          <div id="boxDateCond"><label>Jour (Semaine en cours)</label><select id="fDateSem" onchange="verifierJourFerieSelectionne()"></select></div>
     <div id="boxDateAdm" class="hid"><label>Date</label><input type="date" id="fDate"></div>
+    <div style="color:#dc2626;font-size:12px;font-weight:700;margin-top:6px;">⚠️ Attention, les jours fériés ne rien saisir</div>
     <div class="g2"><div><label>Départ</label><input type="time" id="fDep"></div><div><label>Fin</label><input type="time" id="fFin"></div></div>
+
     <div class="g3">
       <div><label>Découché</label><select id="fDec"><option>0</option><option>1</option></select></div>
       <div><label>Repos comp.</label><select id="fRc"><option>0</option><option>1</option><option>0.5</option></select></div>
